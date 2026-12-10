@@ -2,7 +2,12 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 import numpy as np
 
+REGRESSION_TASKS=("regression","time_series")
+
 class BaseAdapter(ABC):
+    # Set by ModelBrief once the task is known; adapters whose raw output is
+    # ambiguous (one output unit) use it to tell scores from regression values.
+    task=None
     def __init__(self, model): self.model=model
     @abstractmethod
     def predict(self, X): raise NotImplementedError
