@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import base64,io,json
+import base64,io
 
 import numpy as np
 
