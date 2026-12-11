@@ -3,6 +3,7 @@
 Only standalone split.metric = number claims are checked. A verified number
 never establishes the truth of surrounding prose or causal interpretations.
 """
+from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from numbers import Real
 import math
@@ -14,9 +15,31 @@ _CLAIM = re.compile(
     re.IGNORECASE,
 )
 _SPLITS = {"train", "validation", "test"}
-_FRACTIONS = {"accuracy", "balanced_accuracy", "precision_weighted", "recall_weighted",
-              "f1_weighted", "roc_auc", "iou", "dice"}
+# Metrics bounded in [0, 1] that may be written as percentages. Includes the
+# averaging variants of precision, recall and F1, not only the weighted ones
+# ModelBrief currently reports. Metrics that can be negative (r2,
+# explained_variance, silhouette) or are already percentages (mape, smape) are
+# deliberately excluded.
+_FRACTIONS = {"accuracy", "balanced_accuracy", "roc_auc", "average_precision",
+              "iou", "mean_iou", "dice"} | {
+    f"{metric}{suffix}" for metric in ("precision", "recall", "f1")
+    for suffix in ("", "_weighted", "_macro", "_micro", "_binary", "_samples")}
 _COUNTS = {"samples"}
+# A standalone number, not a digit inside an identifier such as r2 or f1_weighted.
+_NUMBER = re.compile(r"(?<![^\W\d])[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)")
+# A split.metric = ... assignment is a numerical claim even when its value is malformed.
+_ASSIGNMENT = re.compile(r"[a-z_]+\.[a-z][a-z0-9_]*\s*=", re.IGNORECASE)
+_STATUSES = ("verified", "contradicted", "unverifiable")
+
+
+def _is_finite_scalar(value):
+    """True for a real, non-bool, finite number; never raises (e.g. 10**400)."""
+    if isinstance(value, bool) or not isinstance(value, Real):
+        return False
+    try:
+        return math.isfinite(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
 
 
 def verify_insights(text, performance):
@@ -29,15 +52,26 @@ def verify_insights(text, performance):
         record = {"claim": line.strip(), "status": "unverifiable"}
         match = _CLAIM.fullmatch(line)
         if match is None:
-            record["reason"] = "Not a standalone, supported split.metric = number claim"
+            if _NUMBER.search(line) is None and _ASSIGNMENT.search(line) is None:
+                # No number to check: a qualitative observation, kept out of the
+                # verification statistics rather than counted as unverifiable.
+                record.update(status="qualitative",
+                              reason="Qualitative observation; contains no numerical claim")
+            else:
+                record["reason"] = "Not a standalone, supported split.metric = number claim"
             records.append(record)
             continue
         split, metric = match.group("split").lower(), match.group("metric").lower()
         record["evidence"] = f"MODEL PERFORMANCE.{split}.{metric}"
-        split_metrics = performance.get(split, {}) if split in _SPLITS else {}
-        expected = split_metrics.get(metric)
-        if (isinstance(expected, bool) or not isinstance(expected, Real)
-                or not math.isfinite(expected)):
+        split_metrics = performance.get(split) if isinstance(performance, Mapping) else None
+        expected = split_metrics.get(metric) if isinstance(split_metrics, Mapping) else None
+        if split not in _SPLITS:
+            record["reason"] = "Unsupported split"
+        elif not isinstance(performance, Mapping):
+            record["reason"] = "MODEL PERFORMANCE is missing or malformed"
+        elif not isinstance(split_metrics, Mapping):
+            record["reason"] = f"Metrics for the {split} split are missing or malformed"
+        elif not _is_finite_scalar(expected):
             record["reason"] = "Missing or non-finite scalar metric"
         elif match.group("percent") and metric not in _FRACTIONS:
             record["reason"] = "Percent notation is not supported for this metric"
@@ -69,10 +103,12 @@ def verify_insights(text, performance):
 
 def verification_section(text, performance):
     records = verify_insights(text, performance)
+    claims = [r for r in records if r["status"] in _STATUSES]
     return {
-        "scope": ("Only standalone numeric explanation claims are checked. "
-                  "Other text and recommendations are unverified."),
-        "summary": {status: sum(r["status"] == status for r in records)
-                    for status in ("verified", "contradicted", "unverifiable")},
-        **{f"finding_{i}": r for i, r in enumerate(records, 1)},
+        "scope": ("Only standalone numeric explanation claims are checked. Qualitative "
+                  "observations are counted separately and excluded from the summary. "
+                  "Recommendations are not verified."),
+        "summary": {status: sum(r["status"] == status for r in claims) for status in _STATUSES},
+        "qualitative_observations": sum(r["status"] == "qualitative" for r in records),
+        **{f"finding_{i}": r for i, r in enumerate(claims, 1)},
     }
