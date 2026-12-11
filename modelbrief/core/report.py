@@ -42,6 +42,12 @@ class ModelBrief:
 
   pred=np.asarray(self.adapter.predict(split.X)); out={"samples":len(pred)}
 
+  y=None
+
+  if split.y is not None and task not in ("image_segmentation","segmentation"):
+
+   from ..metrics.shapes import align_target; y,pred=align_target(split.y,pred)
+
   if split.y is None:
 
    if task=="clustering":
@@ -57,15 +63,15 @@ class ModelBrief:
    try: proba=self.adapter.predict_proba(split.X)
    except Exception: proba=None
 
-   out.update(classification_metrics(split.y,pred,proba))
+   out.update(classification_metrics(y,pred,proba))
 
   elif task in ("time_series",):
 
-   from ..metrics.time_series import time_series_metrics; out.update(time_series_metrics(split.y,pred))
+   from ..metrics.time_series import time_series_metrics; out.update(time_series_metrics(y,pred))
 
   elif task in ("anomaly_detection",):
 
-   from ..metrics.anomaly_detection import anomaly_metrics; out.update(anomaly_metrics(split.y,pred))
+   from ..metrics.anomaly_detection import anomaly_metrics; out.update(anomaly_metrics(y,pred))
 
   elif task in ("image_segmentation","segmentation"):
 
@@ -73,7 +79,7 @@ class ModelBrief:
 
   else:
 
-   from ..metrics.regression import regression_metrics; out.update(regression_metrics(split.y,pred))
+   from ..metrics.regression import regression_metrics; out.update(regression_metrics(y,pred))
 
   return out
 
@@ -127,7 +133,9 @@ class ModelBrief:
 
   try:
 
-   pred=np.asarray(self.adapter.predict(split.X)); y=np.asarray(split.y)
+   from ..metrics.shapes import align_target
+
+   y,pred=align_target(split.y,np.asarray(self.adapter.predict(split.X)))
 
    if task in ("classification","computer_vision","nlp","text_classification","sentiment","anomaly_detection"):
 
