@@ -1,5 +1,3 @@
-import numpy as np
-
 from ..metrics.shapes import align_target
 
 def largest_errors(y,pred,n=10):
