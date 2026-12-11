@@ -52,6 +52,25 @@ ModelBrief(model, X_test=X, task="clustering")
 * A failed optional analysis is recorded as a warning rather than destroying the whole report.
 * HTML is standalone. PDF creation uses ReportLab.
 
+## Feature importance
+
+When a model exposes `feature_importances_` or `coef_`, ModelBrief reports those values (`"method": "native"`).
+
+Many models have neither: SVMs, k-nearest neighbours, MLPs, most scikit-learn Pipelines, and PyTorch or Keras models trained on tabular data. For these, ModelBrief falls back to **permutation importance** (`"method": "permutation"`): it shuffles one feature at a time on a labelled split (validation, then test, then train) and reports the mean drop in accuracy (classification) or R² (regression). Only `predict` is called, so the model is never refitted.
+
+```python
+ModelBrief(
+    model, X_test=X_test, y_test=y_test,
+    permutation_importance=True,     # set False to skip the fallback
+    permutation_repeats=5,           # shuffles per feature
+    permutation_max_samples=2000,    # rows used; larger splits are subsampled
+    permutation_max_features=100,    # skipped with a warning above this
+    random_state=0,
+)
+```
+
+The fallback runs only for 2-D tabular inputs (arrays or DataFrames); images, raw text, and clustering are skipped.
+
 Current version: 0.2.2
 Python: 3.10+
 
