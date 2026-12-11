@@ -67,7 +67,7 @@ class ModelBrief:
 
   elif task in ("time_series",):
 
-   from ..metrics.time_series import time_series_metrics; out.update(time_series_metrics(y,pred))
+   from ..metrics.time_series import time_series_metrics; out.update(time_series_metrics(y,pred,y_train=self.context.train.y,season=int(self.context.options.get("season",1))))
 
   elif task in ("anomaly_detection",):
 
