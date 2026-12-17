@@ -1,0 +1,79 @@
+#threshold-explorer {
+    --accent: #4043a6;
+    --muted: #515e72;
+    --line: #dce1eb;
+    --surface: #fff;
+    --rule: #e9ecf3;
+    --numbers: tabular-nums lining-nums;
+}
+#threshold-explorer * { box-sizing: border-box; }
+#threshold-explorer [hidden] { display: none !important; }
+#threshold-explorer .section-description, #threshold-explorer .explorer-note {
+    color: var(--muted);
+    font-size: 14px;
+}
+#threshold-explorer .threshold-controls {
+    padding: 18px 20px;
+    border: 1px solid #d7daf6;
+    border-radius: 8px;
+    background: #eef0fc;
+}
+#threshold-explorer .threshold-heading, #threshold-explorer .threshold-range,
+#threshold-explorer .threshold-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+#threshold-explorer .threshold-heading { font-weight: 650; }
+#threshold-value { color: var(--accent); font-size: 20px; font-variant-numeric: var(--numbers); }
+#threshold-slider { display: block; width: 100%; height: 30px; margin: 6px 0 0; accent-color: var(--accent); }
+#threshold-explorer .threshold-range, #threshold-explorer .threshold-actions { color: var(--muted); font-size: 13px; }
+#threshold-explorer .threshold-actions { margin-top: 10px; }
+#threshold-reset { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+#threshold-explorer .threshold-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+    gap: 10px;
+    margin: 14px 0 20px;
+}
+#threshold-explorer .threshold-stats > div { padding: 12px 14px; background: #f5f6fa; border-radius: 8px; }
+#threshold-explorer .threshold-stats dt { color: var(--muted); font-size: 13px; }
+#threshold-explorer .threshold-stats dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
+#threshold-explorer .explorer-layout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 14px;
+    align-items: start;
+}
+#threshold-explorer .explorer-panel { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; }
+#threshold-explorer .curve-legend { color: var(--muted); font-size: 13px; }
+#threshold-explorer .curve-legend::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+}
+#threshold-curve { display: block; width: 100%; height: auto; }
+#threshold-curve text { fill: var(--muted); font-size: 16px; }
+#threshold-curve .plot-ticks line { stroke: var(--rule); }
+#threshold-curve .plot-axis { stroke: #8993a8; }
+#threshold-line { stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+#threshold-marker { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+#threshold-explorer .table-wrap { overflow-x: auto; }
+#threshold-explorer .matrix-table th, #threshold-explorer .matrix-table td {
+    width: auto;
+    padding: 8px 6px;
+    text-align: center;
+    vertical-align: middle;
+}
+#threshold-explorer .matrix-table strong, #threshold-explorer .matrix-table td span { display: block; }
+#threshold-explorer .matrix-table strong { font-size: 21px; }
+#threshold-explorer .matrix-table td span { font-size: 12px; }
+#threshold-explorer .matrix-match { color: #205b49; background: #ebf6f1; }
+#threshold-explorer .matrix-error { color: #784616; background: #fcf2e6; }
+#threshold-explorer .threshold-footer { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); }

@@ -1,10 +1,18 @@
-from pathlib import Path
 import html
 import json
+from importlib.resources import files
+from pathlib import Path
 
 
-def render_html(result, path):
+def render_html(result, path, threshold_explorer=None):
     sections = []
+    interactive = ""
+    interactive_styles = ""
+    if threshold_explorer is not None:
+        from .threshold import render_threshold_explorer
+
+        interactive = render_threshold_explorer(threshold_explorer)
+        interactive_styles = files(__package__).joinpath("threshold.css").read_text(encoding="utf-8")
 
     for s in result.sections:
         rows = ''.join(
@@ -102,6 +110,7 @@ def render_html(result, path):
                 background: #eef5ff;
                 padding: 12px;
             }}
+            {interactive_styles}
         </style>
     </head>
 
@@ -114,6 +123,8 @@ def render_html(result, path):
         </p>
 
         {''.join(sections)}
+
+        {interactive}
 
         {figs}
 
