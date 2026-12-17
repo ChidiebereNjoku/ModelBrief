@@ -35,6 +35,9 @@ Install the core package:
 pip install modelbrief
 ```
 
+For PDF export, also run `pip install "modelbrief[pdf]"` and
+`python -m playwright install chromium`.
+
 Framework-specific integrations are optional. Install only the extra needed for the models you use:
 
 ```bash

@@ -15,4 +15,6 @@ def test_lightgbm_classification_report(tmp_path):
     assert metrics['samples'] == 30
     assert metrics['accuracy'] == pytest.approx(accuracy_score(y[70:], model.predict(X[70:])))
     assert sum(map(sum, metrics['confusion_matrix'])) == 30
-    assert 'MODEL PERFORMANCE' in report.html(tmp_path / 'lightgbm.html').read_text(encoding='utf-8')
+    page = report.html(tmp_path / 'lightgbm.html').read_text(encoding='utf-8')
+    assert '<h2>Model performance</h2>' in page
+    assert f'<td data-split="Test"><span class="number">{metrics["accuracy"]}</span></td>' in page

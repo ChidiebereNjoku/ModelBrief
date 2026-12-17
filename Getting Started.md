@@ -20,7 +20,7 @@ The generated report can include model information, dataset information, perform
 
 ModelBrief's core reporting functionality does not require an API key, while its optional AI explanation functionality may use an external LLM to provide natural-language interpretations of model results. 
 
-You can explore the examples included in the `examples/` directory, such as `classification.py`, `regression.py`, `clustering.py`, `computer_vision.py`, and `pytorch.py`, by running commands such as `python examples/classification.py`. To verify that everything is working correctly, run the project's test suite with `pytest` or `pytest -v`. 
+You can explore the examples included in the `examples/` directory, such as `classification.py`, `regression.py`, `clustering.py`, `computer_vision.py`, and `pytorch.py`, by running commands such as `python examples/classification.py`. To run the project's full test suite, install `.[dev]`, run `python -m playwright install chromium`, then run `pytest` or `pytest -v`.
 
 If you encounter an import error, make sure your ModelBrief environment is activated and that the package has been installed with `pip install -e .`.
 
