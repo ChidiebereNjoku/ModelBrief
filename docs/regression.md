@@ -3,6 +3,8 @@
 ModelBrief supports already-trained regression models that expose a `predict` method, including scikit-learn-compatible estimators and frameworks with a compatible adapter. Numeric target values are evaluated against generated predictions.
 
 A regression report can include standard error and fit measures, residual information, and feature importance when the model exposes supported attributes.
+To export the PDF in this example, first install `modelbrief[pdf]` and run
+`python -m playwright install chromium`.
 
 ```python
 from sklearn.datasets import load_diabetes

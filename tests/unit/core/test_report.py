@@ -60,6 +60,22 @@ class FrameLike:
         return self.data if dtype is None else self.data.astype(dtype)
 
 
+class ProbabilityClassifier:
+    _estimator_type = "classifier"
+    classes_ = np.array(["negative", "positive"])
+
+    def __init__(self, scores):
+        self.scores = np.asarray(scores)
+
+    def predict_proba(self, X):
+        shape = getattr(X, "shape", None)
+        scores = self.scores[:shape[0] if shape is not None else len(X)]
+        return np.column_stack((1 - scores, scores))
+
+    def predict(self, X):
+        return self.classes_[(self.scores[:len(X)] >= 0.5).astype(int)]
+
+
 def test_analyse_result_is_cached_until_forced():
     report = ModelBrief(FixedClassifier([0, 1]), X_test=[[1], [2]], y_test=[0, 1])
     first = report.analyse()
@@ -160,6 +176,35 @@ def test_classifier_report_has_confusion_matrix_and_figures():
     assert "Feature importance" in titles
     assert "Confusion matrix" in titles
     assert all(figure["data"] for figure in result.figures)
+    assert result.metadata["confusion_matrix_labels"]["test"] == ["0", "1"]
+    assert result.metadata["feature_importance_method"] == "absolute_coefficients"
+    assert result.metadata["error_analysis_split"] == "test"
+
+
+def test_matrix_labels_match_each_split_not_all_model_classes():
+    model = ProbabilityClassifier([0.1, 0.2])
+    result = ModelBrief(model, X_test=[[1], [2]], y_test=["negative", "negative"]).analyse()
+
+    assert result.metadata["confusion_matrix_labels"]["test"] == ["negative"]
+    assert result.section("MODEL PERFORMANCE").content["test"]["confusion_matrix"] == [[2]]
+
+
+def test_custom_confusion_matrix_labels_are_retained_in_html(tmp_path):
+    from pypdf import PdfReader
+
+    X, y = make_classification(n_samples=80, n_features=4, random_state=0)
+    model = LogisticRegression().fit(X[:60], y[:60])
+    report = ModelBrief(model, X_test=X[60:], y_test=y[60:], target_names=["first", "second"])
+
+    page = report.html(tmp_path / "report.html").read_text()
+
+    assert "<figcaption>Confusion matrix</figcaption>" not in page
+    assert "first" in page and "second" in page
+    assert report.result.metadata["confusion_matrix_chart_labels"] == ["first", "second"]
+    pdf = PdfReader(report.pdf(tmp_path / "report.pdf"))
+    text = " ".join(page.extract_text() for page in pdf.pages)
+    assert "first" in text and "second" in text
+    assert not any(page.images for page in pdf.pages)
 
 
 def test_regression_report_has_residuals_figure():
