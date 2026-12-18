@@ -121,7 +121,7 @@ def render_pdf(result, path):
         for recommendation in result.recommendations:
             story += [
                 Paragraph(
-                    f"â€¢ {recommendation!s}",
+                    f"• {recommendation!s}",
                     styles["BodyText"],
                 ),
                 Spacer(1, 6),

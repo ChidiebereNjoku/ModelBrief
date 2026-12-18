@@ -2,7 +2,6 @@ import json
 
 WIDTH = 72
 TOP_FEATURES = 5
-SUMMARY_SECTIONS = {"MODEL PERFORMANCE", "FEATURE IMPORTANCE"}
 
 
 class ConsoleReport(str):
@@ -18,12 +17,17 @@ def _format_number(value):
     return f"{value:.4g}" if isinstance(value, float) else str(value)
 
 
+def _is_metric(value):
+    # bool is an int subclass; flags such as predictions_generated are not metrics.
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def _performance_lines(performance):
     """One row per metric, one column per split. Matrices and nested values are left to the detail view."""
     splits = list(performance)
     names = []
     for split in performance.values():
-        names += [k for k, v in split.items() if isinstance(v, (int, float)) and k not in names]
+        names += [k for k, v in split.items() if _is_metric(v) and k not in names]
     if not names:
         return []
     label = max(len(n) for n in names) + 2
@@ -35,16 +39,13 @@ def _performance_lines(performance):
 
 
 def _feature_lines(content):
-    ranking = content.get("ranking") or []
-    return [f"{i}. {_format_row(r)}" for i, r in enumerate(ranking[:TOP_FEATURES], 1)]
-
-
-def _format_row(row):
-    if isinstance(row, dict):
-        return "  ".join(f"{_format_number(v)}" for v in row.values())
-    if isinstance(row, (list, tuple)):
-        return "  ".join(f"{_format_number(v)}" for v in row)
-    return str(row)
+    """Ranking rows are (name, importance) pairs from the adapter; anything else is printed as is."""
+    top = (content.get("ranking") or [])[:TOP_FEATURES]
+    pairs = [r for r in top if isinstance(r, (list, tuple)) and len(r) == 2]
+    if len(pairs) != len(top):
+        return [f"{i}. {r}" for i, r in enumerate(top, 1)]
+    width = max((len(str(name)) for name, _ in pairs), default=0)
+    return [f"{i}. {name!s:<{width}}  {_format_number(value)}" for i, (name, value) in enumerate(pairs, 1)]
 
 
 def render_summary(result):
@@ -60,7 +61,7 @@ def render_summary(result):
     features = result.section("FEATURE IMPORTANCE")
     feature_lines = _feature_lines(features.content) if features else []
     if feature_lines:
-        lines += ["", f"TOP {TOP_FEATURES} FEATURES", *feature_lines]
+        lines += ["", f"TOP {len(feature_lines)} FEATURES", *feature_lines]
 
     lines += _bullets("RECOMMENDATIONS", result.recommendations)
     return lines
