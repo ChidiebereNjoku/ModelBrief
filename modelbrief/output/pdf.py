@@ -17,6 +17,11 @@ from reportlab.platypus import (
 )
 
 
+def _escape(text):
+    # Paragraph parses its input as markup, so "<" or "&" in free text would break rendering.
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def render_pdf(result, path):
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -31,6 +36,11 @@ def render_pdf(result, path):
         ),
         Spacer(1, 12),
     ]
+
+    if result.warnings:
+        story += [Paragraph("WARNINGS", styles["Heading2"]), Spacer(1, 6)]
+        story += [Paragraph(f"• {_escape(w)}", styles["BodyText"]) for w in result.warnings]
+        story += [Spacer(1, 12)]
 
     # Main report sections
     for s in result.sections:
@@ -49,10 +59,7 @@ def render_pdf(result, path):
             data.append(
                 [
                     Paragraph(str(k), styles["BodyText"]),
-                    Paragraph(
-                        value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"),
-                        styles["BodyText"],
-                    ),
+                    Paragraph(_escape(value), styles["BodyText"]),
                 ]
             )
 
@@ -107,7 +114,7 @@ def render_pdf(result, path):
 
         if s.narrative:
             story += [
-                Paragraph(s.narrative, styles["BodyText"]),
+                Paragraph(_escape(s.narrative), styles["BodyText"]),
                 Spacer(1, 10),
             ]
 
@@ -121,7 +128,7 @@ def render_pdf(result, path):
         for recommendation in result.recommendations:
             story += [
                 Paragraph(
-                    f"• {recommendation!s}",
+                    f"• {_escape(recommendation)}",
                     styles["BodyText"],
                 ),
                 Spacer(1, 6),

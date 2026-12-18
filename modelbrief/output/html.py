@@ -6,6 +6,10 @@ from pathlib import Path
 def render_html(result, path):
     sections = []
 
+    if result.warnings:
+        items = "".join(f"<li>{html.escape(str(w))}</li>" for w in result.warnings)
+        sections.append(f'<section class="warnings"><h2>WARNINGS</h2><ul>{items}</ul></section>')
+
     for s in result.sections:
         rows = "".join(
             f"<tr><th>{html.escape(str(k))}</th>"
@@ -93,6 +97,11 @@ def render_html(result, path):
             .note {{
                 background: #eef5ff;
                 padding: 12px;
+            }}
+
+            .warnings {{
+                background: #fff6e5;
+                border-color: #f0b44c;
             }}
         </style>
     </head>
