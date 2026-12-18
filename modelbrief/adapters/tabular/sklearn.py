@@ -14,4 +14,3 @@ class SklearnAdapter(BaseAdapter):
             return np.asarray(self.model.predict_proba(X))
 
         return None
-

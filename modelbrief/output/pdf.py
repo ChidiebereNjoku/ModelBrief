@@ -1,19 +1,25 @@
+import base64
+import io
+import json
 from pathlib import Path
+
+from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.units import inch
 from reportlab.platypus import (
-    SimpleDocTemplate,
+    Image,
     Paragraph,
+    SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
-    Image,
 )
-from reportlab.lib import colors
-from reportlab.lib.units import inch
-import json
-import base64
-import io
+
+
+def _escape(text):
+    # Paragraph parses its input as markup, so "<" or "&" in free text would break rendering.
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def render_pdf(result, path):
@@ -25,18 +31,20 @@ def render_pdf(result, path):
     story = [
         Paragraph("ModelBrief Report", styles["Title"]),
         Paragraph(
-            "Analysis of a supplied, already-trained model. "
-            "ModelBrief did not retrain it.",
+            "Analysis of a supplied, already-trained model. ModelBrief did not retrain it.",
             styles["BodyText"],
         ),
         Spacer(1, 12),
     ]
 
+    if result.warnings:
+        story += [Paragraph("WARNINGS", styles["Heading2"]), Spacer(1, 6)]
+        story += [Paragraph(f"• {_escape(w)}", styles["BodyText"]) for w in result.warnings]
+        story += [Spacer(1, 12)]
+
     # Main report sections
     for s in result.sections:
-        story += [
-            Paragraph(s.title, styles["Heading2"])
-        ]
+        story += [Paragraph(s.title, styles["Heading2"])]
 
         data = [
             [
@@ -48,15 +56,12 @@ def render_pdf(result, path):
         for k, v in s.content.items():
             value = json.dumps(v, indent=2, default=str)[:5000]
 
-            data.append([
-                Paragraph(str(k), styles["BodyText"]),
-                Paragraph(
-                    value.replace("&", "&amp;")
-                         .replace("<", "&lt;")
-                         .replace(">", "&gt;"),
-                    styles["BodyText"],
-                ),
-            ])
+            data.append(
+                [
+                    Paragraph(str(k), styles["BodyText"]),
+                    Paragraph(_escape(value), styles["BodyText"]),
+                ]
+            )
 
         table = Table(
             data,
@@ -65,39 +70,41 @@ def render_pdf(result, path):
         )
 
         table.setStyle(
-            TableStyle([
-                (
-                    "BACKGROUND",
-                    (0, 0),
-                    (-1, 0),
-                    colors.HexColor("#185abd"),
-                ),
-                (
-                    "TEXTCOLOR",
-                    (0, 0),
-                    (-1, 0),
-                    colors.white,
-                ),
-                (
-                    "GRID",
-                    (0, 0),
-                    (-1, -1),
-                    0.25,
-                    colors.grey,
-                ),
-                (
-                    "VALIGN",
-                    (0, 0),
-                    (-1, -1),
-                    "TOP",
-                ),
-                (
-                    "PADDING",
-                    (0, 0),
-                    (-1, -1),
-                    6,
-                ),
-            ])
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, 0),
+                        colors.HexColor("#185abd"),
+                    ),
+                    (
+                        "TEXTCOLOR",
+                        (0, 0),
+                        (-1, 0),
+                        colors.white,
+                    ),
+                    (
+                        "GRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.25,
+                        colors.grey,
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "TOP",
+                    ),
+                    (
+                        "PADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                ]
+            )
         )
 
         story += [
@@ -107,7 +114,7 @@ def render_pdf(result, path):
 
         if s.narrative:
             story += [
-                Paragraph(s.narrative, styles["BodyText"]),
+                Paragraph(_escape(s.narrative), styles["BodyText"]),
                 Spacer(1, 10),
             ]
 
@@ -121,7 +128,7 @@ def render_pdf(result, path):
         for recommendation in result.recommendations:
             story += [
                 Paragraph(
-                    f"• {str(recommendation)}",
+                    f"• {_escape(recommendation)}",
                     styles["BodyText"],
                 ),
                 Spacer(1, 6),
@@ -136,15 +143,13 @@ def render_pdf(result, path):
                     styles["Heading3"],
                 ),
                 Image(
-                    io.BytesIO(
-                        base64.b64decode(f["data"])
-                    ),
+                    io.BytesIO(base64.b64decode(f["data"])),
                     width=6.4 * inch,
                     height=4.2 * inch,
                 ),
                 Spacer(1, 10),
             ]
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - best-effort fallback
             pass
 
     SimpleDocTemplate(

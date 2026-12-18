@@ -11,17 +11,11 @@ def detect_adapter(model, X=None):
     module_name = type(model).__module__.lower()
 
     # Scikit-learn models and pipelines
-    if (
-        module_name == "sklearn.pipeline"
-        or module_name.startswith("sklearn.")
-    ):
+    if module_name == "sklearn.pipeline" or module_name.startswith("sklearn."):
         return SklearnAdapter(model)
 
     # Genuine Hugging Face Transformers pipelines
-    if (
-        module_name == "transformers.pipelines.base"
-        or module_name.startswith("transformers.pipelines")
-    ):
+    if module_name == "transformers.pipelines.base" or module_name.startswith("transformers.pipelines"):
         from ..adapters.nlp.transformers import TransformersAdapter
 
         return TransformersAdapter(model)

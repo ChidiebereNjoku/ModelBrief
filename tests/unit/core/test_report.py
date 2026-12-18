@@ -121,6 +121,24 @@ def test_classification_error_analysis_lists_wrong_predictions():
     assert errors["examples"] == [{"index": 2, "actual": "1", "predicted": "0"}]
 
 
+def test_column_shaped_predictions_are_compared_row_by_row():
+    # A (n, 1) prediction against a (n,) target must not broadcast to an (n, n) grid.
+    column = np.array([[0], [1], [0], [0]])
+    result = ModelBrief(FixedClassifier(column), X_test=[[1], [2], [3], [4]], y_test=[0, 1, 1, 0]).analyse()
+
+    assert result.section("ERROR ANALYSIS").content["error_count"] == 1
+
+
+def test_column_shaped_regression_predictions_give_true_absolute_errors():
+    y = [0.0, 1.0, 2.0]
+    column = np.array([[0.0], [1.0], [4.0]])
+    result = ModelBrief(FixedRegressor(column), X_test=[[1], [2], [3]], y_test=y).analyse()
+    errors = result.section("ERROR ANALYSIS").content
+
+    assert errors["mean_absolute_error"] == 2.0 / 3
+    assert errors["largest"][0] == {"index": 2, "actual": 2.0, "predicted": 4.0, "absolute_error": 2.0}
+
+
 def test_regression_error_analysis_puts_largest_error_first():
     y = [float(i) for i in range(30)]
     predictions = list(y)

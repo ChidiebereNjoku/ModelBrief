@@ -1,5 +1,7 @@
 import base64
 import io
+import re
+import zlib
 
 import matplotlib
 
@@ -82,6 +84,43 @@ def test_html_includes_recommendations_and_figures(tmp_path):
     assert "<li>Get more data</li>" in page
     assert 'src="data:image/png;base64,' in page
     assert "<figcaption>Confusion matrix</figcaption>" in page
+
+
+def test_html_lists_escaped_warnings_before_sections(tmp_path):
+    page = render_html(sample_result(warnings=["test: roc_auc not computed <x>"]), tmp_path / "r.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert "<li>test: roc_auc not computed &lt;x&gt;</li>" in page
+    assert page.index("<h2>WARNINGS</h2>") < page.index("<h2>MODEL OVERVIEW</h2>")
+
+
+def test_html_has_no_warnings_section_without_warnings(tmp_path):
+    page = render_html(sample_result(), tmp_path / "r.html").read_text(encoding="utf-8")
+
+    assert "WARNINGS" not in page
+
+
+def pdf_text(path):
+    # reportlab writes content streams as ASCII85 over Flate.
+    streams = re.findall(rb"stream\r?\n(.*?~>)", path.read_bytes(), re.DOTALL)
+    return b"".join(zlib.decompress(base64.a85decode(s, adobe=True)) for s in streams)
+
+
+def test_pdf_renders_warnings_and_keeps_markup_like_text(tmp_path):
+    # Unescaped, reportlab silently drops anything that looks like a tag.
+    path = render_pdf(
+        sample_result(
+            warnings=["test analysis skipped: <ValueError> & more"],
+            recommendations=["Compare <baseline> first"],
+        ),
+        tmp_path / "noisy.pdf",
+    )
+    text = pdf_text(path)
+
+    assert b"WARNINGS" in text
+    assert b"ValueError" in text
+    assert b"baseline" in text
 
 
 def test_pdf_is_written_and_creates_folders(tmp_path):

@@ -1,6 +1,8 @@
-from sklearn.datasets import make_classification,make_regression
-from sklearn.linear_model import LogisticRegression,LinearRegression
+from sklearn.datasets import make_classification, make_regression
+from sklearn.linear_model import LinearRegression, LogisticRegression
+
 from modelbrief import ModelBrief
+
 
 def test_classification_outputs(tmp_path):
  X,y=make_classification(n_samples=100,n_features=5,random_state=1); m=LogisticRegression().fit(X[:70],y[:70]); r=ModelBrief(m,X_train=X[:70],y_train=y[:70],X_val=X[70:85],y_val=y[70:85],X_test=X[85:],y_test=y[85:])

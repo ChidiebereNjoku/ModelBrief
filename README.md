@@ -44,6 +44,17 @@ ModelBrief(model, X_test=texts, y_test=labels, task="nlp")
 ModelBrief(model, X_test=X, task="clustering")
 ```
 
+## When to use it, and when a script is enough
+
+A script or an AI prompt is fine for one model in one project. ModelBrief earns its place when:
+
+- You audit models you did not train. One call on a fitted model gives metrics, feature importance and errors, with no per-model code.
+- You need identical reports across many models or frameworks (scikit-learn, XGBoost, LightGBM, CatBoost, PyTorch, TensorFlow). Sections and metric names stay the same, so reports can be compared.
+- Results must be reproducible. Metrics are computed, not generated, and the model is never retrained. The optional AI text is written from those computed results and never replaces them.
+- When a metric cannot be computed (for example, a test split missing a class), the report lists it under warnings instead of dropping it.
+
+`report.show()` prints a summary first (warnings, metrics per split, top features, recommendations), then the full sections.
+
 ## Design guarantees
 
 * The supplied model is treated as trained and is never fitted.

@@ -4,7 +4,6 @@ from .base import AIProvider
 
 
 class GroqProvider(AIProvider):
-
     def __init__(self, api_key=None, model=None):
         key = api_key or os.getenv("GROQ_API_KEY")
 
@@ -14,9 +13,7 @@ class GroqProvider(AIProvider):
         try:
             from groq import Groq
         except ImportError as e:
-            raise ImportError(
-                'Install AI support with: pip install "modelbrief[ai]"'
-            ) from e
+            raise ImportError('Install AI support with: pip install "modelbrief[ai]"') from e
 
         self.client = Groq(api_key=key)
 
