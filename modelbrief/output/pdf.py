@@ -121,7 +121,7 @@ def render_pdf(result, path):
         for recommendation in result.recommendations:
             story += [
                 Paragraph(
-                    f"• {recommendation!s}",
+                    f"â€¢ {recommendation!s}",
                     styles["BodyText"],
                 ),
                 Spacer(1, 6),
@@ -142,7 +142,7 @@ def render_pdf(result, path):
                 ),
                 Spacer(1, 10),
             ]
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - best-effort fallback
             pass
 
     SimpleDocTemplate(

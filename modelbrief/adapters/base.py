@@ -28,12 +28,12 @@ class BaseAdapter(ABC):
         if hasattr(self.model, "get_params"):
             try:
                 return self.model.get_params(deep=False)
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 - best-effort fallback
                 pass
         if hasattr(self.model, "count_params"):
             try:
                 return {"trainable_or_total_parameters": int(self.model.count_params())}
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 - best-effort fallback
                 pass
         return {"class": type(self.model).__name__}
 

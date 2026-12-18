@@ -16,7 +16,7 @@ def _probability_metrics(y, proba):
     metrics, skipped = {}, {}
     try:
         metrics["log_loss"] = float(log_loss(y, proba))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - best-effort fallback
         skipped["log_loss"] = f"{type(e).__name__}: {e}"
 
     try:
@@ -25,7 +25,7 @@ def _probability_metrics(y, proba):
         else:
             auc = roc_auc_score(y, proba[:, 1] if proba.ndim > 1 else proba)
         metrics["roc_auc"] = float(auc)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - best-effort fallback
         skipped["roc_auc"] = f"{type(e).__name__}: {e}"
     return metrics, skipped
 

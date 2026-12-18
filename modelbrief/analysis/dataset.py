@@ -8,8 +8,8 @@ def describe_dataset(X, y=None):
     info = {"available": True, "rows": int(shape[0]), "shape": tuple(int(i) for i in shape), "type": type(X).__name__}
     try:
         a = np.asarray(X)
-        info["missing_values"] = int(np.sum(a != a)) if a.dtype.kind in "fc" else None
-    except Exception:
+        info["missing_values"] = int(np.sum(np.isnan(a))) if a.dtype.kind in "fc" else None
+    except Exception:  # noqa: BLE001 - best-effort fallback
         info["missing_values"] = None
     if y is not None:
         ya = np.asarray(y)

@@ -82,7 +82,7 @@ class ModelBrief:
 
             try:
                 proba = self.adapter.predict_proba(split.X)
-            except Exception:
+            except Exception:  # noqa: BLE001 - best-effort fallback
                 proba = None
 
             out.update(classification_metrics(split.y, pred, proba))
@@ -148,7 +148,7 @@ class ModelBrief:
                 for metric, reason in (value or {}).get("skipped_metrics", {}).items():
                     r.warnings.append(f"{name}: {metric} not computed ({reason})")
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - best-effort fallback
                 r.warnings.append(f"{name} analysis skipped: {type(e).__name__}: {e}")
 
         r.add("MODEL PERFORMANCE", perf)
@@ -224,7 +224,7 @@ class ModelBrief:
                 ],
             }
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - best-effort fallback
             return {"available": False, "reason": str(e)}
 
     def _add_fig(self, r, fig, title):
@@ -257,7 +257,7 @@ class ModelBrief:
 
                 self._add_fig(r, plot_residuals(split.y, self.adapter.predict(split.X)), "Residuals")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - best-effort fallback
             r.warnings.append(f"Visualisation skipped: {e}")
 
     def show(self):
