@@ -44,3 +44,14 @@ def test_console_report_pretty_repr():
     console_report._repr_pretty_(printer, cycle=False)
 
     assert printer.output == report_text
+
+
+def test_show_leads_with_summary_and_warnings():
+    class Proba(DummyEstimator):
+        def predict_proba(self, X):
+            return [[0.9, 0.05, 0.05], [0.1, 0.8, 0.1]][:len(X)]
+
+    result = ModelBrief(model=Proba(), X_test=[[1], [2]], y_test=[0, 1]).show()
+    assert result.index("MODELBRIEF SUMMARY") < result.index("MODELBRIEF REPORT")
+    assert "roc_auc not computed" in result
+    assert "METRICS PER SPLIT" in result
