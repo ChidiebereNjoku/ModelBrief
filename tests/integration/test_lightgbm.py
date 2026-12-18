@@ -1,7 +1,9 @@
 import pytest
+
 lightgbm = pytest.importorskip('lightgbm')
 from sklearn.datasets import make_classification
 from sklearn.metrics import accuracy_score
+
 from modelbrief import ModelBrief
 
 

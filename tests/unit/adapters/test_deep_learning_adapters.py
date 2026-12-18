@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from modelbrief.adapters.deep_learning.tensorflow import TensorFlowAdapter
 from modelbrief.adapters.deep_learning.pytorch import PyTorchAdapter
+from modelbrief.adapters.deep_learning.tensorflow import TensorFlowAdapter
 
 
 class KerasLike:

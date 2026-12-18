@@ -1,7 +1,9 @@
 import pytest
+
 xgboost = pytest.importorskip('xgboost')
 from sklearn.datasets import make_classification
 from sklearn.metrics import accuracy_score
+
 from modelbrief import ModelBrief
 
 
