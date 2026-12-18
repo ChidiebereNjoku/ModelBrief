@@ -12,6 +12,16 @@ from .detector import detect_adapter, detect_task
 from .result import ReportResult
 
 
+def _match_shape(pred, y):
+    """Reshape predictions to the target's shape when only the layout differs.
+
+    Some estimators (CatBoost multiclass, for one) return a (n, 1) column for a (n,) target;
+    comparing the two broadcasts to an (n, n) grid and silently corrupts error counts.
+    """
+    pred, y = np.asarray(pred), np.asarray(y)
+    return pred.reshape(y.shape) if pred.shape != y.shape and pred.size == y.size else pred
+
+
 class ModelBrief:
     def __init__(
         self,
@@ -76,6 +86,8 @@ class ModelBrief:
                 out["predictions_generated"] = True
 
             return out
+
+        pred = _match_shape(pred, split.y)
 
         if task in ("classification", "computer_vision", "nlp", "text_classification", "sentiment"):
             from ..metrics.classification import classification_metrics
@@ -190,8 +202,8 @@ class ModelBrief:
             return {"available": False}
 
         try:
-            pred = np.asarray(self.adapter.predict(split.X))
             y = np.asarray(split.y)
+            pred = _match_shape(self.adapter.predict(split.X), y)
 
             if task in (
                 "classification",
@@ -255,7 +267,8 @@ class ModelBrief:
             if task in ("regression", "time_series") and split.X is not None and split.y is not None:
                 from ..visualization.residuals import plot_residuals
 
-                self._add_fig(r, plot_residuals(split.y, self.adapter.predict(split.X)), "Residuals")
+                pred = _match_shape(self.adapter.predict(split.X), split.y)
+                self._add_fig(r, plot_residuals(split.y, pred), "Residuals")
 
         except Exception as e:  # noqa: BLE001 - best-effort fallback
             r.warnings.append(f"Visualisation skipped: {e}")

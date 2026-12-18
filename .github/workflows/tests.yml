@@ -5,20 +5,41 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  RUFF_VERSION: "0.17.8"
+
 jobs:
-  lint:
+  ruff-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff@${{ env.RUFF_VERSION }} check modelbrief examples tests
+
+  ruff-format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff@${{ env.RUFF_VERSION }} format --check modelbrief
+
+  mypy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: astral-sh/setup-uv@v6
-      - run: uv pip install --system "ruff>=0.6"
-      - run: ruff check modelbrief examples tests
-      - run: ruff format --check modelbrief
+        with: {enable-cache: true, cache-dependency-glob: pyproject.toml, cache-suffix: mypy}
+      - run: uv pip install --system -e ".[dev]"
+      - run: mypy modelbrief
 
   unit:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -28,25 +49,31 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "${{ matrix.python-version }}"}
       - uses: astral-sh/setup-uv@v6
-        with: {enable-cache: true, cache-dependency-glob: pyproject.toml}
+        with: {enable-cache: true, cache-dependency-glob: pyproject.toml, cache-suffix: "unit-${{ matrix.python-version }}"}
       - run: uv pip install --system -e ".[dev]"
       - run: pytest
 
-  # One job per optional framework so heavy installs run side by side instead of in sequence.
+  # One job per optional framework so heavy installs run side by side. Each job keeps its own
+  # cache, and pruning is off so large wheels (torch, tensorflow) are not downloaded every run.
   integration:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        extra: [xgboost, lightgbm, pytorch, tensorflow, nlp, vision]
+        extra: [xgboost, lightgbm, catboost, pytorch, tensorflow, nlp, vision]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: astral-sh/setup-uv@v6
-        with: {enable-cache: true, cache-dependency-glob: pyproject.toml}
+        with:
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: ${{ matrix.extra }}
+          prune-cache: false
       - name: Install CPU-only torch
         if: contains(fromJSON('["pytorch", "nlp", "vision"]'), matrix.extra)
         run: uv pip install --system torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install --system -e ".[dev,${{ matrix.extra }}]"
-      - run: pytest -rs
+      - run: pytest -rs tests/integration tests/unit/adapters

@@ -26,3 +26,8 @@ testpaths=["tests"]
 addopts="-q"
 [tool.ruff]
 line-length=120
+[tool.mypy]
+# Third-party packages without type information; the optional ones may also be absent.
+[[tool.mypy.overrides]]
+module=["sklearn.*", "reportlab.*", "groq.*", "torch.*", "torchvision.*", "tensorflow.*", "transformers.*", "xgboost.*", "lightgbm.*", "catboost.*", "PIL.*"]
+ignore_missing_imports=true
