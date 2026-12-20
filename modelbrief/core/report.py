@@ -36,7 +36,7 @@ class ModelBrief:
 #   type(model).__name__,
 #  )
 
- def _split_analysis(self,name,split,task):
+ def _split_analysis(self,name,split,task,metadata):
 
   if split.X is None: return None
 
@@ -58,6 +58,8 @@ class ModelBrief:
    except Exception: proba=None
 
    out.update(classification_metrics(split.y,pred,proba))
+   from sklearn.utils.multiclass import unique_labels
+   metadata.setdefault("confusion_matrix_labels",{})[name]=[str(label) for label in unique_labels(split.y,pred)]
 
   elif task in ("time_series",):
 
@@ -87,6 +89,11 @@ class ModelBrief:
 
   fi=self.adapter.feature_importance(c.feature_names)
 
+  from ..adapters.base import BaseAdapter
+  if fi and getattr(type(self.adapter),"feature_importance",None) is BaseAdapter.feature_importance:
+   if getattr(c.model,"feature_importances_",None) is not None: r.metadata["feature_importance_method"]="model_feature_importances"
+   elif hasattr(c.model,"coef_"): r.metadata["feature_importance_method"]="absolute_coefficients"
+
   r.add("FEATURE IMPORTANCE",{"available":fi is not None,"ranking":fi[:50] if fi else []})
 
   perf={}
@@ -95,7 +102,7 @@ class ModelBrief:
 
    try:
 
-    value=self._split_analysis(name,split,task)
+    value=self._split_analysis(name,split,task,r.metadata)
 
     if value is not None: perf[name]=value
 
@@ -105,7 +112,9 @@ class ModelBrief:
 
   cm=next((v.get("confusion_matrix") for v in (perf.get("test",{}),perf.get("validation",{}),perf.get("train",{})) if "confusion_matrix" in v),None); r.add("CONFUSION MATRIX",{"available":cm is not None,"matrix":cm})
 
-  r.add("ERROR ANALYSIS",self._errors(task,c.test if c.test.X is not None else c.validation if c.validation.X is not None else c.train))
+  error_name,error_split=next(((name,split) for name,split in (("test",c.test),("validation",c.validation),("train",c.train)) if split.X is not None),("train",c.train))
+  if error_split.X is not None: r.metadata["error_analysis_split"]=error_name
+  r.add("ERROR ANALYSIS",self._errors(task,error_split))
 
   self._figures(r,fi,cm,task,c)
 
@@ -139,7 +148,7 @@ class ModelBrief:
 
  def _add_fig(self,r,fig,title):
 
-  b=io.BytesIO(); fig.savefig(b,format="png",dpi=130,bbox_inches="tight"); r.figures.append({"title":title,"data":base64.b64encode(b.getvalue()).decode()})
+  b=io.BytesIO(); fig.savefig(b,format="png",dpi=130,bbox_inches="tight"); r.figures.append({"title":title,"data":base64.b64encode(b.getvalue()).decode(),"source":"modelbrief"})
 
   import matplotlib.pyplot as plt; plt.close(fig)
 
@@ -154,6 +163,9 @@ class ModelBrief:
    if cm:
 
     from ..visualization.confusion_matrix import plot_confusion_matrix; self._add_fig(r,plot_confusion_matrix(cm,c.target_names),"Confusion matrix")
+    if c.target_names is not None:
+     r.figures[-1]["has_custom_labels"]=True
+     r.metadata["confusion_matrix_chart_labels"]=list(c.target_names)
 
    split=c.test if c.test.X is not None else c.validation
 
@@ -171,8 +183,21 @@ class ModelBrief:
 
 
  def html(self,path="modelbrief_report.html"):
+  """Write a standalone HTML report and return its path.
 
-  from ..output.html import render_html; return render_html(self.analyse(),path)
+  Args:
+   path: Destination for the HTML file. Parent directories are created as needed.
+
+  Returns:
+   pathlib.Path: The path to the written report.
+
+  Raises:
+   OSError: If the report cannot be written.
+  """
+
+  from ..output.html import render_html
+
+  return render_html(self.analyse(),path)
 
  def pdf(self,path="modelbrief_report.pdf"):
 

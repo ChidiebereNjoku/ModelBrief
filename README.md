@@ -50,7 +50,7 @@ ModelBrief(model, X_test=X, task="clustering")
 * Validation is optional and independently reported when present.
 * Optional frameworks are not heavily imported.
 * A failed optional analysis is recorded as a warning rather than destroying the whole report.
-* HTML is standalone. PDF creation uses ReportLab.
+* HTML is standalone. PDF creation uses Playwright and Chromium.
 
 Current version: 0.2.2
 Python: 3.10+
@@ -58,7 +58,8 @@ Python: 3.10+
 ## Quick start
 
 ```bash
-pip install modelbrief
+pip install "modelbrief[pdf]"
+python -m playwright install chromium
 ```
 
 ```python
@@ -91,6 +92,7 @@ pip install "modelbrief[tensorflow]"
 pip install "modelbrief[vision]"
 pip install "modelbrief[nlp]"           # transformers and torch
 pip install "modelbrief[ai]"            # Groq SDK
+pip install "modelbrief[pdf]"           # PDF export; also install Chromium
 pip install "modelbrief[all]"           # every integration
 ```
 
@@ -103,6 +105,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
+python -m playwright install chromium
 pytest
 ```
 
