@@ -117,7 +117,12 @@ class ModelBrief:
 
    from ..ai.recommender import recommend
 
-   provider=GroqProvider(); r.add("AI EXPLANATION",{"text":explain(r,provider)}); r.recommendations.append(recommend(r,provider))
+   from ..ai.verification import verification_section
+
+   provider=GroqProvider(); explanation=explain(r,provider)
+   r.add("AI EXPLANATION",{"text":explanation})
+   r.recommendations.append(recommend(r,provider))
+   r.add("AI INSIGHT VERIFICATION",verification_section(explanation,perf))
 
   self._result=r; return r
 
