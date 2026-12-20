@@ -13,7 +13,7 @@ ModelBrief accepts an **already-trained** model plus any available train, valida
 
 ## Overview
 
-ModelBrief is an open-source Python library for analysing trained machine-learning models and automatically generating structured reports.
+ModelBrief is an open-source Python library for analysing already trained machine-learning models and automatically generating structured reports.
 Reports can include:
 
 Model overview and parameters,
