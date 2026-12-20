@@ -170,9 +170,22 @@ class ModelBrief:
   return render_console(self.analyse())
 
 
- def html(self,path="modelbrief_report.html"):
+ def html(self,path="modelbrief_report.html",*,interactive=False,positive_label=None):
+  """Write an HTML report, optionally including the validation threshold explorer.
 
-  from ..output.html import render_html; return render_html(self.analyse(),path)
+  Interactive mode requires labeled validation data, binary model classes,
+  predicted probabilities and an explicit positive label.
+  """
+  from ..output.html import render_html
+
+  explorer=None
+  if interactive:
+   from ..analysis.threshold import threshold_counts
+   task=detect_task(self.context.model,self.context.validation.y,self.context.task)
+   if task != "classification": raise ValueError("The threshold explorer supports binary classification only.")
+   explorer=threshold_counts(self.context.model,self.adapter,self.context.validation,positive_label)
+
+  return render_html(self.analyse(),path,threshold_explorer=explorer)
 
  def pdf(self,path="modelbrief_report.pdf"):
 
