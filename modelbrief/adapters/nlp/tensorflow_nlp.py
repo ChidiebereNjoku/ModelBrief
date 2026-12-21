@@ -1,2 +1,5 @@
 from ..deep_learning.tensorflow import TensorFlowAdapter
-class TensorFlowNLPAdapter(TensorFlowAdapter): pass
+
+
+class TensorFlowNLPAdapter(TensorFlowAdapter):
+    pass

@@ -6,7 +6,7 @@ class DummyEstimator:
     _estimator_type = "classifier"
 
     def predict(self, X):
-        return [0, 1][:len(X)]
+        return [0, 1][: len(X)]
 
 
 class DummyPrettyPrinter:

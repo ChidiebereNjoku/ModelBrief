@@ -8,6 +8,7 @@ shuffling one column at a time and measuring how much the score drops.
 
 Only the model's prediction function is called. The model is never fitted.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -141,9 +142,11 @@ def permutation_importance(
         return score(y, pred)
 
     baseline = evaluate(X)
-    names = list(feature_names) if feature_names and len(feature_names) == n_features else [
-        f"feature_{i}" for i in range(n_features)
-    ]
+    names = (
+        list(feature_names)
+        if feature_names and len(feature_names) == n_features
+        else [f"feature_{i}" for i in range(n_features)]
+    )
 
     drops = np.empty((n_features, n_repeats))
     for j in range(n_features):

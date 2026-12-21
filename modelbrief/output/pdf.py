@@ -25,8 +25,7 @@ def render_pdf(result, path):
     story = [
         Paragraph("ModelBrief Report", styles["Title"]),
         Paragraph(
-            "Analysis of a supplied, already-trained model. "
-            "ModelBrief did not retrain it.",
+            "Analysis of a supplied, already-trained model. ModelBrief did not retrain it.",
             styles["BodyText"],
         ),
         Spacer(1, 12),
@@ -34,9 +33,7 @@ def render_pdf(result, path):
 
     # Main report sections
     for s in result.sections:
-        story += [
-            Paragraph(s.title, styles["Heading2"])
-        ]
+        story += [Paragraph(s.title, styles["Heading2"])]
 
         data = [
             [
@@ -48,15 +45,15 @@ def render_pdf(result, path):
         for k, v in s.content.items():
             value = json.dumps(v, indent=2, default=str)[:5000]
 
-            data.append([
-                Paragraph(str(k), styles["BodyText"]),
-                Paragraph(
-                    value.replace("&", "&amp;")
-                         .replace("<", "&lt;")
-                         .replace(">", "&gt;"),
-                    styles["BodyText"],
-                ),
-            ])
+            data.append(
+                [
+                    Paragraph(str(k), styles["BodyText"]),
+                    Paragraph(
+                        value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"),
+                        styles["BodyText"],
+                    ),
+                ]
+            )
 
         table = Table(
             data,
@@ -65,39 +62,41 @@ def render_pdf(result, path):
         )
 
         table.setStyle(
-            TableStyle([
-                (
-                    "BACKGROUND",
-                    (0, 0),
-                    (-1, 0),
-                    colors.HexColor("#185abd"),
-                ),
-                (
-                    "TEXTCOLOR",
-                    (0, 0),
-                    (-1, 0),
-                    colors.white,
-                ),
-                (
-                    "GRID",
-                    (0, 0),
-                    (-1, -1),
-                    0.25,
-                    colors.grey,
-                ),
-                (
-                    "VALIGN",
-                    (0, 0),
-                    (-1, -1),
-                    "TOP",
-                ),
-                (
-                    "PADDING",
-                    (0, 0),
-                    (-1, -1),
-                    6,
-                ),
-            ])
+            TableStyle(
+                [
+                    (
+                        "BACKGROUND",
+                        (0, 0),
+                        (-1, 0),
+                        colors.HexColor("#185abd"),
+                    ),
+                    (
+                        "TEXTCOLOR",
+                        (0, 0),
+                        (-1, 0),
+                        colors.white,
+                    ),
+                    (
+                        "GRID",
+                        (0, 0),
+                        (-1, -1),
+                        0.25,
+                        colors.grey,
+                    ),
+                    (
+                        "VALIGN",
+                        (0, 0),
+                        (-1, -1),
+                        "TOP",
+                    ),
+                    (
+                        "PADDING",
+                        (0, 0),
+                        (-1, -1),
+                        6,
+                    ),
+                ]
+            )
         )
 
         story += [
@@ -136,9 +135,7 @@ def render_pdf(result, path):
                     styles["Heading3"],
                 ),
                 Image(
-                    io.BytesIO(
-                        base64.b64decode(f["data"])
-                    ),
+                    io.BytesIO(base64.b64decode(f["data"])),
                     width=6.4 * inch,
                     height=4.2 * inch,
                 ),

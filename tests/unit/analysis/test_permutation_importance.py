@@ -230,8 +230,13 @@ def test_invalid_settings_are_rejected(kwargs, message):
 def test_numpy_integers_and_none_limits_are_accepted():
     X, y = _signal_data(n=50)
     result = permutation_importance(
-        FirstColumnClassifier().predict, X, y, "classification",
-        n_repeats=np.int64(2), max_samples=None, max_features=None,
+        FirstColumnClassifier().predict,
+        X,
+        y,
+        "classification",
+        n_repeats=np.int64(2),
+        max_samples=None,
+        max_features=None,
     )
     assert result["n_repeats"] == 2
     assert result["samples"] == 50
@@ -320,9 +325,12 @@ def test_empty_native_importances_are_kept_as_native():
         def predict(self, X):
             return np.arange(len(X)) % 2
 
-    content = ModelBrief(EmptyImportanceModel(), X_test=[[1], [2]], y_test=[0, 1]).analyse().section(
-        "FEATURE IMPORTANCE"
-    ).content
+    content = (
+        ModelBrief(EmptyImportanceModel(), X_test=[[1], [2]], y_test=[0, 1])
+        .analyse()
+        .section("FEATURE IMPORTANCE")
+        .content
+    )
     assert content == {"available": True, "method": "native", "ranking": []}
 
 
@@ -337,7 +345,7 @@ def _permutation_report():
 
 def test_console_output_shows_permutation_metadata():
     text = str(_permutation_report().show())
-    section = text[text.index("FEATURE IMPORTANCE"):text.index("MODEL PERFORMANCE")]
+    section = text[text.index("FEATURE IMPORTANCE") : text.index("MODEL PERFORMANCE")]
 
     for field in ('"method": "permutation"', '"split": "test"', '"metric": "accuracy"', '"std"', '"baseline_score"'):
         assert field in section

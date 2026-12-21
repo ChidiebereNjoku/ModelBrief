@@ -3,6 +3,7 @@
 The networks get fixed weights instead of being trained, so each test knows
 exactly which feature the model uses. Skipped when the framework is missing.
 """
+
 import numpy as np
 import pytest
 
@@ -31,7 +32,9 @@ def test_pytorch_classifier():
         model.bias.zero_()
     X, y = _data()
 
-    content = ModelBrief(model, X_test=X, y_test=y, task="classification").analyse().section("FEATURE IMPORTANCE").content
+    content = (
+        ModelBrief(model, X_test=X, y_test=y, task="classification").analyse().section("FEATURE IMPORTANCE").content
+    )
     _check(content, "feature_0", "accuracy")
 
 
@@ -59,7 +62,9 @@ def test_keras_classifier():
     model = _keras_dense([[-1.0, 1.0], [0.0, 0.0], [0.0, 0.0]], units=2)  # logits from feature 0
     X, y = _data()
 
-    content = ModelBrief(model, X_test=X, y_test=y, task="classification").analyse().section("FEATURE IMPORTANCE").content
+    content = (
+        ModelBrief(model, X_test=X, y_test=y, task="classification").analyse().section("FEATURE IMPORTANCE").content
+    )
     _check(content, "feature_0", "accuracy")
 
 
