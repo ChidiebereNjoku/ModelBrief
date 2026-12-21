@@ -7,39 +7,31 @@ def render_html(result, path):
     sections = []
 
     for s in result.sections:
-        rows = ''.join(
-            f'<tr><th>{html.escape(str(k))}</th>'
-            f'<td><pre>{html.escape(json.dumps(v, indent=2, default=str))}</pre></td></tr>'
+        rows = "".join(
+            f"<tr><th>{html.escape(str(k))}</th>"
+            f"<td><pre>{html.escape(json.dumps(v, indent=2, default=str))}</pre></td></tr>"
             for k, v in s.content.items()
         )
 
         sections.append(
-            f'<section>'
-            f'<h2>{html.escape(s.title)}</h2>'
-            f'<table>{rows}</table>'
-            f'{f"<p>{html.escape(s.narrative)}</p>" if s.narrative else ""}'
-            f'</section>'
+            f"<section>"
+            f"<h2>{html.escape(s.title)}</h2>"
+            f"<table>{rows}</table>"
+            f"{f'<p>{html.escape(s.narrative)}</p>' if s.narrative else ''}"
+            f"</section>"
         )
 
     # Add AI recommendations
     if getattr(result, "recommendations", None):
-        recommendations = ''.join(
-            f'<li>{html.escape(str(rec))}</li>'
-            for rec in result.recommendations
-        )
+        recommendations = "".join(f"<li>{html.escape(str(rec))}</li>" for rec in result.recommendations)
 
-        sections.append(
-            f'<section>'
-            f'<h2>RECOMMENDATIONS</h2>'
-            f'<ul>{recommendations}</ul>'
-            f'</section>'
-        )
+        sections.append(f"<section><h2>RECOMMENDATIONS</h2><ul>{recommendations}</ul></section>")
 
-    figs = ''.join(
-        f'<figure>'
+    figs = "".join(
+        f"<figure>"
         f'<img src="data:image/png;base64,{f["data"]}"/>'
-        f'<figcaption>{html.escape(f.get("title", ""))}</figcaption>'
-        f'</figure>'
+        f"<figcaption>{html.escape(f.get('title', ''))}</figcaption>"
+        f"</figure>"
         for f in result.figures
     )
 
@@ -113,7 +105,7 @@ def render_html(result, path):
             ModelBrief did not retrain it.
         </p>
 
-        {''.join(sections)}
+        {"".join(sections)}
 
         {figs}
 

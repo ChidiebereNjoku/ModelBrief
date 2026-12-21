@@ -15,7 +15,6 @@ class KerasLike:
         return self.outputs
 
 
-
 # TensorFlow tests
 
 
@@ -23,47 +22,28 @@ def test_tensorflow_single_output_regression_returns_raw_values():
     adapter = TensorFlowAdapter(KerasLike([[12.5], [-3.0], [40.0]]))
     adapter.task = "regression"
 
-    np.testing.assert_allclose(
-        adapter.predict(np.zeros((3, 2))),
-        [12.5, -3.0, 40.0]
-    )
+    np.testing.assert_allclose(adapter.predict(np.zeros((3, 2))), [12.5, -3.0, 40.0])
 
 
 def test_tensorflow_single_output_classification_still_thresholds():
     adapter = TensorFlowAdapter(KerasLike([[0.9], [0.2], [0.5]]))
     adapter.task = "classification"
 
-    np.testing.assert_array_equal(
-        adapter.predict(np.zeros((3, 2))),
-        [1, 0, 1]
-    )
+    np.testing.assert_array_equal(adapter.predict(np.zeros((3, 2))), [1, 0, 1])
 
 
 def test_tensorflow_multi_output_regression_keeps_every_output():
     adapter = TensorFlowAdapter(KerasLike([[1.0, 2.0], [3.0, 4.0]]))
     adapter.task = "regression"
 
-    np.testing.assert_allclose(
-        adapter.predict(np.zeros((2, 2))),
-        [[1.0, 2.0], [3.0, 4.0]]
-    )
+    np.testing.assert_allclose(adapter.predict(np.zeros((2, 2))), [[1.0, 2.0], [3.0, 4.0]])
 
 
 def test_tensorflow_multi_output_classification_still_uses_argmax():
-    adapter = TensorFlowAdapter(
-        KerasLike([
-            [0.1, 0.9, 0.0],
-            [0.8, 0.1, 0.1],
-            [0.2, 0.3, 0.5]
-        ])
-    )
+    adapter = TensorFlowAdapter(KerasLike([[0.1, 0.9, 0.0], [0.8, 0.1, 0.1], [0.2, 0.3, 0.5]]))
     adapter.task = "classification"
 
-    np.testing.assert_array_equal(
-        adapter.predict(np.zeros((3, 2))),
-        [1, 0, 2]
-    )
-
+    np.testing.assert_array_equal(adapter.predict(np.zeros((3, 2))), [1, 0, 2])
 
 
 # PyTorch tests
@@ -85,12 +65,7 @@ def test_pytorch_regression_report_uses_raw_outputs():
         model.weight.copy_(weights.T)
         model.bias.fill_(50)
 
-    result = ModelBrief(
-        model,
-        X_test=X,
-        y_test=y.numpy(),
-        task="regression"
-    ).analyse()
+    result = ModelBrief(model, X_test=X, y_test=y.numpy(), task="regression").analyse()
 
     metrics = result.section("MODEL PERFORMANCE").content["test"]
 
@@ -104,24 +79,13 @@ def test_pytorch_single_output_classification_still_thresholds():
 
     adapter.predict_proba = lambda X: np.array([0.9, 0.2, 0.5])
 
-    np.testing.assert_array_equal(
-        adapter.predict(np.zeros((3, 2))),
-        [1, 0, 1]
-    )
+    np.testing.assert_array_equal(adapter.predict(np.zeros((3, 2))), [1, 0, 1])
 
 
 def test_pytorch_multi_output_classification_still_uses_argmax():
     adapter = PyTorchAdapter(None)
     adapter.task = "classification"
 
-    adapter.predict_proba = lambda X: np.array([
-        [0.1, 0.9, 0.0],
-        [0.8, 0.1, 0.1],
-        [0.2, 0.3, 0.5]
-    ])
+    adapter.predict_proba = lambda X: np.array([[0.1, 0.9, 0.0], [0.8, 0.1, 0.1], [0.2, 0.3, 0.5]])
 
-    np.testing.assert_array_equal(
-        adapter.predict(np.zeros((3, 2))),
-        [1, 0, 2]
-    )
-
+    np.testing.assert_array_equal(adapter.predict(np.zeros((3, 2))), [1, 0, 2])
