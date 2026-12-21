@@ -66,9 +66,12 @@ from modelbrief import ModelBrief
 
 report = ModelBrief(
     model=model,
-    X_train=X_train, y_train=y_train,
-    X_val=X_val, y_val=y_val,       # optional
-    X_test=X_test, y_test=y_test,
+    X_train=X_train,
+    y_train=y_train,
+    X_val=X_val,
+    y_val=y_val,  # optional
+    X_test=X_test,
+    y_test=y_test,
     ai=False,
 )
 print(report.show())

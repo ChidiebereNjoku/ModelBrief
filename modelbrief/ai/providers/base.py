@@ -1,4 +1,7 @@
-from abc import ABC,abstractmethod
+from abc import ABC, abstractmethod
+
+
 class AIProvider(ABC):
- @abstractmethod
- def complete(self,system,user): raise NotImplementedError
+    @abstractmethod
+    def complete(self, system, user):
+        raise NotImplementedError

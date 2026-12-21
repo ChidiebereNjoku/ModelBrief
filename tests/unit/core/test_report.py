@@ -77,9 +77,7 @@ def test_metadata_has_task_and_version():
 
 
 def test_requested_task_overrides_detection():
-    result = ModelBrief(
-        FixedClassifier([1.0, 2.0]), X_test=[[1], [2]], y_test=[1.0, 2.0], task="regression"
-    ).analyse()
+    result = ModelBrief(FixedClassifier([1.0, 2.0]), X_test=[[1], [2]], y_test=[1.0, 2.0], task="regression").analyse()
 
     assert result.metadata["task"] == "regression"
     assert "rmse" in result.section("MODEL PERFORMANCE").content["test"]
@@ -96,9 +94,7 @@ def test_failed_split_becomes_a_warning_not_a_crash():
 def test_every_supplied_split_is_reported():
     X = [[1], [2]]
     y = [0, 1]
-    result = ModelBrief(
-        FixedClassifier([0, 1]), X_train=X, y_train=y, X_val=X, y_val=y, X_test=X, y_test=y
-    ).analyse()
+    result = ModelBrief(FixedClassifier([0, 1]), X_train=X, y_train=y, X_val=X, y_val=y, X_test=X, y_test=y).analyse()
 
     assert set(result.section("MODEL PERFORMANCE").content) == {"train", "validation", "test"}
 

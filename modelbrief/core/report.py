@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import base64,io
+import base64, io
 
 import numpy as np
 
-from .context import ReportContext,DataSplit
+from .context import ReportContext, DataSplit
 
-from .detector import detect_adapter,detect_task
+from .detector import detect_adapter, detect_task
 
 from .result import ReportResult
 
@@ -14,177 +14,280 @@ from ..analysis.dataset import describe_dataset
 
 from ..analysis.model import model_overview
 
+
 class ModelBrief:
+    def __init__(
+        self,
+        model,
+        X_train=None,
+        X_val=None,
+        X_test=None,
+        y_train=None,
+        y_val=None,
+        y_test=None,
+        task=None,
+        ai=False,
+        feature_names=None,
+        target_names=None,
+        adapter=None,
+        **options,
+    ):
 
- def __init__(self,model,X_train=None,X_val=None,X_test=None,y_train=None,y_val=None,y_test=None,task=None,ai=False,feature_names=None,target_names=None,adapter=None,**options):
+        # Automatically extract feature names from DataFrame columns
+        if feature_names is None:
+            X_for_names = X_test if X_test is not None else (X_val if X_val is not None else X_train)
+            if hasattr(X_for_names, "columns"):
+                feature_names = list(X_for_names.columns)
+
+        self.context = ReportContext(
+            model,
+            DataSplit(X_train, y_train),
+            DataSplit(X_val, y_val),
+            DataSplit(X_test, y_test),
+            task,
+            feature_names,
+            target_names,
+            options=options,
+        )
+
+        self.adapter = adapter or detect_adapter(model, X_train if X_train is not None else X_test)
+        self.ai = ai
+        self._result = None
+
+        #  print(
+        #   "Selected adapter:",
+        #   type(self.adapter).__name__,
+        #   "| Model:",
+        #   type(model).__module__,
+        #   type(model).__name__,
+        #  )
 
-  # Automatically extract feature names from DataFrame columns
-  if feature_names is None:
-   X_for_names=X_test if X_test is not None else (X_val if X_val is not None else X_train)
-   if hasattr(X_for_names,"columns"):
-    feature_names=list(X_for_names.columns)
+    def _split_analysis(self, name, split, task):
 
-  self.context=ReportContext(model,DataSplit(X_train,y_train),DataSplit(X_val,y_val),DataSplit(X_test,y_test),task,feature_names,target_names,options=options)
+        if split.X is None:
+            return None
+
+        pred = np.asarray(self.adapter.predict(split.X))
+        out = {"samples": len(pred)}
+
+        y = None
+
+        if split.y is not None and task not in ("image_segmentation", "segmentation"):
+            from ..metrics.shapes import align_target
+
+            y, pred = align_target(split.y, pred)
+
+        if split.y is None:
+            if task == "clustering":
+                from ..metrics.clustering import clustering_metrics
+
+                out.update(clustering_metrics(split.X, pred))
+            else:
+                out["predictions_generated"] = True
 
-  self.adapter=adapter or detect_adapter(model,X_train if X_train is not None else X_test); self.ai=ai; self._result=None
+            return out
 
-#  print(
-#   "Selected adapter:",
-#   type(self.adapter).__name__,
-#   "| Model:",
-#   type(model).__module__,
-#   type(model).__name__,
-#  )
+        if task in ("classification", "computer_vision", "nlp", "text_classification", "sentiment"):
+            from ..metrics.classification import classification_metrics
+
+            try:
+                proba = self.adapter.predict_proba(split.X)
+            except Exception:
+                proba = None
 
- def _split_analysis(self,name,split,task):
+            out.update(classification_metrics(y, pred, proba))
 
-  if split.X is None: return None
+        elif task in ("time_series",):
+            from ..metrics.time_series import time_series_metrics
 
-  pred=np.asarray(self.adapter.predict(split.X)); out={"samples":len(pred)}
+            out.update(time_series_metrics(y, pred))
 
-  y=None
+        elif task in ("anomaly_detection",):
+            from ..metrics.anomaly_detection import anomaly_metrics
 
-  if split.y is not None and task not in ("image_segmentation","segmentation"):
+            out.update(anomaly_metrics(y, pred))
 
-   from ..metrics.shapes import align_target; y,pred=align_target(split.y,pred)
+        elif task in ("image_segmentation", "segmentation"):
+            from ..metrics.segmentation import segmentation_metrics
 
-  if split.y is None:
+            out.update(segmentation_metrics(split.y, pred))
 
-   if task=="clustering":
-    from ..metrics.clustering import clustering_metrics; out.update(clustering_metrics(split.X,pred))
-   else: out["predictions_generated"]=True
+        else:
+            from ..metrics.regression import regression_metrics
+
+            out.update(regression_metrics(y, pred))
+
+        return out
 
-   return out
+    def analyse(self, force=False):
 
-  if task in ("classification","computer_vision","nlp","text_classification","sentiment"):
+        if self._result is not None and not force:
+            return self._result
+
+        c = self.context
+        yref = c.train.y if c.train.y is not None else (c.test.y if c.test.y is not None else c.validation.y)
+        task = detect_task(c.model, yref, c.task)
+        self.adapter.task = task
+        r = ReportResult(metadata={"task": task, "library_version": "0.2.2"})
+
+        r.add("MODEL OVERVIEW", model_overview(c.model, self.adapter, task))
+        r.add(
+            "DATASET",
+            {
+                "train": describe_dataset(c.train.X, c.train.y),
+                "validation": describe_dataset(c.validation.X, c.validation.y),
+                "test": describe_dataset(c.test.X, c.test.y),
+            },
+        )
+        r.add("TASK", {"detected_or_requested": task})
+        r.add("PARAMETERS", self.adapter.parameters())
+
+        fi = self.adapter.feature_importance(c.feature_names)
+
+        r.add("FEATURE IMPORTANCE", {"available": fi is not None, "ranking": fi[:50] if fi else []})
+
+        perf = {}
+
+        for name, split in (("train", c.train), ("validation", c.validation), ("test", c.test)):
+            try:
+                value = self._split_analysis(name, split, task)
+
+                if value is not None:
+                    perf[name] = value
+
+            except Exception as e:
+                r.warnings.append(f"{name} analysis skipped: {type(e).__name__}: {e}")
+
+        r.add("MODEL PERFORMANCE", perf)
 
-   from ..metrics.classification import classification_metrics
+        cm = next(
+            (
+                v.get("confusion_matrix")
+                for v in (perf.get("test", {}), perf.get("validation", {}), perf.get("train", {}))
+                if "confusion_matrix" in v
+            ),
+            None,
+        )
+        r.add("CONFUSION MATRIX", {"available": cm is not None, "matrix": cm})
 
-   try: proba=self.adapter.predict_proba(split.X)
-   except Exception: proba=None
+        r.add(
+            "ERROR ANALYSIS",
+            self._errors(
+                task, c.test if c.test.X is not None else c.validation if c.validation.X is not None else c.train
+            ),
+        )
 
-   out.update(classification_metrics(y,pred,proba))
+        self._figures(r, fi, cm, task, c)
 
-  elif task in ("time_series",):
+        if self.ai:
+            from ..ai.providers.groq import GroqProvider
 
-   from ..metrics.time_series import time_series_metrics; out.update(time_series_metrics(y,pred))
+            from ..ai.explainer import explain
 
-  elif task in ("anomaly_detection",):
+            from ..ai.recommender import recommend
 
-   from ..metrics.anomaly_detection import anomaly_metrics; out.update(anomaly_metrics(y,pred))
+            provider = GroqProvider()
+            r.add("AI EXPLANATION", {"text": explain(r, provider)})
+            r.recommendations.append(recommend(r, provider))
 
-  elif task in ("image_segmentation","segmentation"):
+        self._result = r
+        return r
 
-   from ..metrics.segmentation import segmentation_metrics; out.update(segmentation_metrics(split.y,pred))
+    def _errors(self, task, split):
 
-  else:
+        if split.X is None or split.y is None:
+            return {"available": False}
 
-   from ..metrics.regression import regression_metrics; out.update(regression_metrics(y,pred))
+        try:
+            from ..metrics.shapes import align_target
 
-  return out
+            y, pred = align_target(split.y, np.asarray(self.adapter.predict(split.X)))
 
- def analyse(self,force=False):
+            if task in (
+                "classification",
+                "computer_vision",
+                "nlp",
+                "text_classification",
+                "sentiment",
+                "anomaly_detection",
+            ):
+                idx = np.flatnonzero(pred != y)[:25]
+                return {
+                    "available": True,
+                    "error_count": int(np.sum(pred != y)),
+                    "examples": [{"index": int(i), "actual": str(y[i]), "predicted": str(pred[i])} for i in idx],
+                }
 
-  if self._result is not None and not force: return self._result
+            err = np.abs(y - pred)
+            idx = np.argsort(err.reshape(-1))[::-1][:25]
+            return {
+                "available": True,
+                "mean_absolute_error": float(np.mean(err)),
+                "largest": [
+                    {
+                        "index": int(i),
+                        "actual": float(y.reshape(-1)[i]),
+                        "predicted": float(pred.reshape(-1)[i]),
+                        "absolute_error": float(err.reshape(-1)[i]),
+                    }
+                    for i in idx
+                ],
+            }
 
-  c=self.context; yref=c.train.y if c.train.y is not None else (c.test.y if c.test.y is not None else c.validation.y); task=detect_task(c.model,yref,c.task); self.adapter.task=task; r=ReportResult(metadata={"task":task,"library_version":"0.2.2"})
+        except Exception as e:
+            return {"available": False, "reason": str(e)}
 
-  r.add("MODEL OVERVIEW",model_overview(c.model,self.adapter,task)); r.add("DATASET",{"train":describe_dataset(c.train.X,c.train.y),"validation":describe_dataset(c.validation.X,c.validation.y),"test":describe_dataset(c.test.X,c.test.y)}); r.add("TASK",{"detected_or_requested":task}); r.add("PARAMETERS",self.adapter.parameters())
+    def _add_fig(self, r, fig, title):
 
-  fi=self.adapter.feature_importance(c.feature_names)
+        b = io.BytesIO()
+        fig.savefig(b, format="png", dpi=130, bbox_inches="tight")
+        r.figures.append({"title": title, "data": base64.b64encode(b.getvalue()).decode()})
 
-  r.add("FEATURE IMPORTANCE",{"available":fi is not None,"ranking":fi[:50] if fi else []})
+        import matplotlib.pyplot as plt
 
-  perf={}
+        plt.close(fig)
 
-  for name,split in (("train",c.train),("validation",c.validation),("test",c.test)):
+    def _figures(self, r, fi, cm, task, c):
 
-   try:
+        try:
+            if fi:
+                from ..visualization.feature_importance import plot_feature_importance
 
-    value=self._split_analysis(name,split,task)
+                self._add_fig(r, plot_feature_importance(fi), "Feature importance")
 
-    if value is not None: perf[name]=value
+            if cm:
+                from ..visualization.confusion_matrix import plot_confusion_matrix
 
-   except Exception as e: r.warnings.append(f"{name} analysis skipped: {type(e).__name__}: {e}")
+                self._add_fig(r, plot_confusion_matrix(cm, c.target_names), "Confusion matrix")
 
-  r.add("MODEL PERFORMANCE",perf)
+            split = c.test if c.test.X is not None else c.validation
 
-  cm=next((v.get("confusion_matrix") for v in (perf.get("test",{}),perf.get("validation",{}),perf.get("train",{})) if "confusion_matrix" in v),None); r.add("CONFUSION MATRIX",{"available":cm is not None,"matrix":cm})
+            if task in ("regression", "time_series") and split.X is not None and split.y is not None:
+                from ..visualization.residuals import plot_residuals
 
-  r.add("ERROR ANALYSIS",self._errors(task,c.test if c.test.X is not None else c.validation if c.validation.X is not None else c.train))
+                self._add_fig(r, plot_residuals(split.y, self.adapter.predict(split.X)), "Residuals")
 
-  self._figures(r,fi,cm,task,c)
+        except Exception as e:
+            r.warnings.append(f"Visualisation skipped: {e}")
 
-  if self.ai:
+    def show(self):
 
-   from ..ai.providers.groq import GroqProvider
+        from ..output.console import render_console
 
-   from ..ai.explainer import explain
+        return render_console(self.analyse())
 
-   from ..ai.recommender import recommend
+    def html(self, path="modelbrief_report.html"):
 
-   provider=GroqProvider(); r.add("AI EXPLANATION",{"text":explain(r,provider)}); r.recommendations.append(recommend(r,provider))
+        from ..output.html import render_html
 
-  self._result=r; return r
+        return render_html(self.analyse(), path)
 
- def _errors(self,task,split):
+    def pdf(self, path="modelbrief_report.pdf"):
 
-  if split.X is None or split.y is None: return {"available":False}
+        from ..output.pdf import render_pdf
 
-  try:
+        return render_pdf(self.analyse(), path)
 
-   from ..metrics.shapes import align_target
-
-   y,pred=align_target(split.y,np.asarray(self.adapter.predict(split.X)))
-
-   if task in ("classification","computer_vision","nlp","text_classification","sentiment","anomaly_detection"):
-
-    idx=np.flatnonzero(pred!=y)[:25]; return {"available":True,"error_count":int(np.sum(pred!=y)),"examples":[{"index":int(i),"actual":str(y[i]),"predicted":str(pred[i])} for i in idx]}
-
-   err=np.abs(y-pred); idx=np.argsort(err.reshape(-1))[::-1][:25]; return {"available":True,"mean_absolute_error":float(np.mean(err)),"largest":[{"index":int(i),"actual":float(y.reshape(-1)[i]),"predicted":float(pred.reshape(-1)[i]),"absolute_error":float(err.reshape(-1)[i])} for i in idx]}
-
-  except Exception as e: return {"available":False,"reason":str(e)}
-
- def _add_fig(self,r,fig,title):
-
-  b=io.BytesIO(); fig.savefig(b,format="png",dpi=130,bbox_inches="tight"); r.figures.append({"title":title,"data":base64.b64encode(b.getvalue()).decode()})
-
-  import matplotlib.pyplot as plt; plt.close(fig)
-
- def _figures(self,r,fi,cm,task,c):
-
-  try:
-
-   if fi:
-
-    from ..visualization.feature_importance import plot_feature_importance; self._add_fig(r,plot_feature_importance(fi),"Feature importance")
-
-   if cm:
-
-    from ..visualization.confusion_matrix import plot_confusion_matrix; self._add_fig(r,plot_confusion_matrix(cm,c.target_names),"Confusion matrix")
-
-   split=c.test if c.test.X is not None else c.validation
-
-   if task in ("regression","time_series") and split.X is not None and split.y is not None:
-
-    from ..visualization.residuals import plot_residuals; self._add_fig(r,plot_residuals(split.y,self.adapter.predict(split.X)),"Residuals")
-
-  except Exception as e: r.warnings.append(f"Visualisation skipped: {e}")
-
- def show(self):
-
-  from ..output.console import render_console
-
-  return render_console(self.analyse())
-
-
- def html(self,path="modelbrief_report.html"):
-
-  from ..output.html import render_html; return render_html(self.analyse(),path)
-
- def pdf(self,path="modelbrief_report.pdf"):
-
-  from ..output.pdf import render_pdf; return render_pdf(self.analyse(),path)
-
- @property
- def result(self): return self.analyse()
+    @property
+    def result(self):
+        return self.analyse()

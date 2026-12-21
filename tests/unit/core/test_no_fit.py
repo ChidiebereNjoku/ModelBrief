@@ -7,13 +7,11 @@ class M:
     _estimator_type = "classifier"
 
     def fit(self, *args, **kwargs):
-        raise AssertionError(
-            "ModelBrief must not retrain the supplied model"
-        )
+        raise AssertionError("ModelBrief must not retrain the supplied model")
 
     def predict(self, X):
         # Return both classes to avoid the single-label confusion-matrix warning.
-        return [0, 1][:len(X)]
+        return [0, 1][: len(X)]
 
 
 def test_never_fits():

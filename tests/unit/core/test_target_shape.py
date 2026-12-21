@@ -20,7 +20,9 @@ def _report(model, y, task):
 def test_single_column_target_gives_same_report_as_flat_target(task):
     model = LinearRegression().fit(X, Y_REG)
     flat, column = _report(model, Y_REG, task), _report(model, Y_REG.reshape(-1, 1), task)
-    assert column.section("MODEL PERFORMANCE").content["test"] == pytest.approx(flat.section("MODEL PERFORMANCE").content["test"])
+    assert column.section("MODEL PERFORMANCE").content["test"] == pytest.approx(
+        flat.section("MODEL PERFORMANCE").content["test"]
+    )
     errors = column.section("ERROR ANALYSIS").content
     assert errors["available"] and len(errors["largest"]) == 25
     assert errors == flat.section("ERROR ANALYSIS").content

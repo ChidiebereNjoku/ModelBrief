@@ -17,4 +17,3 @@ def render_console(result):
     if result.recommendations:
         lines += ["", "RECOMMENDATIONS", *["- " + x for x in result.recommendations]]
     return ConsoleReport("\n".join(lines))
-
