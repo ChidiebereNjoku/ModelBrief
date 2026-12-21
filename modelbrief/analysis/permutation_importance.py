@@ -11,19 +11,29 @@ Only the model's prediction function is called. The model is never fitted.
 from __future__ import annotations
 
 from collections.abc import Callable
+from numbers import Integral
 from typing import Any
 
 import numpy as np
 
+# Image tasks are skipped even when images arrive as flattened 2-D arrays:
+# shuffling one pixel column says little about what the model looks at.
 CLASSIFICATION_TASKS = (
     "classification",
     "anomaly_detection",
-    "computer_vision",
     "nlp",
     "text_classification",
     "sentiment",
 )
 REGRESSION_TASKS = ("regression", "time_series")
+
+
+def _check_int(name: str, value: Any, minimum: int, allow_none: bool = False) -> None:
+    if value is None and allow_none:
+        return
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < minimum:
+        allowed = f"an integer >= {minimum}" + (" or None" if allow_none else "")
+        raise ValueError(f"{name} must be {allowed}, got {value!r}")
 
 
 def _score_function(task: str) -> tuple[str, Callable[[np.ndarray, np.ndarray], float]] | None:
@@ -81,9 +91,14 @@ def permutation_importance(
     the original, which usually indicates noise.
 
     Returns ``None`` when the task or the input shape is not supported, so the
-    caller can report importance as unavailable. Raises ``ValueError`` when the
-    input is supported in principle but exceeds ``max_features``.
+    caller can report importance as unavailable: image tasks (including
+    flattened images), clustering, segmentation, non-2-D inputs and
+    multi-output targets. Raises ``ValueError`` for invalid settings or when
+    the input exceeds ``max_features``.
     """
+    _check_int("n_repeats", n_repeats, 1)
+    _check_int("max_samples", max_samples, 2, allow_none=True)
+    _check_int("max_features", max_features, 1, allow_none=True)
     scorer = _score_function(task)
     if scorer is None or X is None or y is None:
         return None

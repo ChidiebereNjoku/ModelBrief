@@ -130,7 +130,7 @@ class ModelBrief:
   # Native importances (feature_importances_ / coef_) are used when the model has them.
   fi=self.adapter.feature_importance(c.feature_names)
 
-  if fi:
+  if fi is not None:
 
    r.add("FEATURE IMPORTANCE",{"available":True,"method":"native","ranking":fi[:50]})
 

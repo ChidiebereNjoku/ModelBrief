@@ -69,7 +69,14 @@ ModelBrief(
 )
 ```
 
-The fallback runs only for 2-D tabular inputs (arrays or DataFrames); images, raw text, and clustering are skipped.
+The fallback runs only for 2-D tabular inputs (arrays or DataFrames). Image tasks (including flattened images), raw text, clustering, segmentation and multi-output targets are skipped. Invalid settings, such as `permutation_repeats=0`, are reported as a warning and the fallback is skipped.
+
+**Limitations to keep in mind when reading the scores:**
+
+* **Correlated features share credit.** If two features carry the same information, shuffling one barely hurts because the model can still use the other, so both can look unimportant. Check for strongly correlated features before concluding that a feature does not matter.
+* **Scores depend on the data used.** Importance is measured on the validation split when one is given, otherwise on the test split, then on the train split. Measuring on test data does not change the model, but it is one more look at data meant for the final evaluation; pass `X_val`/`y_val` to keep the test split for scoring only. Scores on training data show what the model memorised rather than what generalises.
+* **Small or negative values are normal.** A score near zero means the model does not rely on the feature. A negative score means shuffling it happened to help, which is usually noise; it can also point to a feature the model uses in a harmful way. Compare values against the reported `std` before reading much into small differences.
+* **It measures reliance, not causation.** A high score says the model leans on a feature, not that the feature causes the outcome.
 
 Current version: 0.2.2
 Python: 3.10+
