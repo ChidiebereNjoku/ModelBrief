@@ -26,3 +26,7 @@ testpaths=["tests"]
 addopts="-q"
 [tool.ruff]
 line-length=120
+[tool.ruff.lint]
+# Pyflakes plus syntax errors: catches undefined names, unused imports and
+# similar real bugs without forcing a style change across the codebase.
+select=["E9","F"]
