@@ -142,9 +142,7 @@ class ModelBrief:
         r.add("TASK", {"detected_or_requested": task})
         r.add("PARAMETERS", self.adapter.parameters())
 
-        fi = self.adapter.feature_importance(c.feature_names)
-
-        r.add("FEATURE IMPORTANCE", {"available": fi is not None, "ranking": fi[:50] if fi else []})
+        fi, fi_method = self._feature_importance(r, task, c)
 
         perf = {}
 
@@ -177,7 +175,7 @@ class ModelBrief:
             ),
         )
 
-        self._figures(r, fi, cm, task, c)
+        self._figures(r, fi, cm, task, c, fi_method)
 
         if self.ai:
             from ..ai.providers.groq import GroqProvider
@@ -192,6 +190,58 @@ class ModelBrief:
 
         self._result = r
         return r
+
+    def _feature_importance(self, r, task, c):
+
+        # Native importances (feature_importances_ / coef_) are used when the model has them.
+        fi = self.adapter.feature_importance(c.feature_names)
+
+        if fi is not None:
+            r.add("FEATURE IMPORTANCE", {"available": True, "method": "native", "ranking": fi[:50]})
+            return fi, "native"
+
+        # Otherwise fall back to model-agnostic permutation importance on a labelled split.
+        # It only calls predict, so the model is never refitted. Disable with permutation_importance=False.
+        o = c.options
+        split_name, split = next(
+            (
+                (n, s)
+                for n, s in (("validation", c.validation), ("test", c.test), ("train", c.train))
+                if s.X is not None and s.y is not None
+            ),
+            (None, None),
+        )
+
+        if o.get("permutation_importance", True) and split is not None:
+            from ..analysis.permutation_importance import permutation_importance
+
+            try:
+                pi = permutation_importance(
+                    self.adapter.predict,
+                    split.X,
+                    split.y,
+                    task,
+                    c.feature_names,
+                    n_repeats=o.get("permutation_repeats", 5),
+                    max_samples=o.get("permutation_max_samples", 2000),
+                    max_features=o.get("permutation_max_features", 100),
+                    random_state=o.get("random_state", 0),
+                )
+
+            except Exception as e:
+                pi = None
+                r.warnings.append(f"Permutation importance skipped: {type(e).__name__}: {e}")
+
+            if pi:
+                fi = pi.pop("ranking")
+                r.add(
+                    "FEATURE IMPORTANCE",
+                    {"available": True, "method": "permutation", "ranking": fi[:50], "split": split_name, **pi},
+                )
+                return fi, "permutation"
+
+        r.add("FEATURE IMPORTANCE", {"available": False, "ranking": []})
+        return None, None
 
     def _errors(self, task, split):
 
@@ -247,13 +297,14 @@ class ModelBrief:
 
         plt.close(fig)
 
-    def _figures(self, r, fi, cm, task, c):
+    def _figures(self, r, fi, cm, task, c, fi_method=None):
 
         try:
             if fi:
                 from ..visualization.feature_importance import plot_feature_importance
 
-                self._add_fig(r, plot_feature_importance(fi), "Feature importance")
+                title = "Permutation feature importance" if fi_method == "permutation" else "Feature importance"
+                self._add_fig(r, plot_feature_importance(fi, title=title), title)
 
             if cm:
                 from ..visualization.confusion_matrix import plot_confusion_matrix
