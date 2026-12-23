@@ -60,11 +60,13 @@ Many models have neither: SVMs, k-nearest neighbours, MLPs, most scikit-learn Pi
 
 ```python
 ModelBrief(
-    model, X_test=X_test, y_test=y_test,
-    permutation_importance=True,     # set False to skip the fallback
-    permutation_repeats=5,           # shuffles per feature
-    permutation_max_samples=2000,    # rows used; larger splits are subsampled
-    permutation_max_features=100,    # skipped with a warning above this
+    model,
+    X_test=X_test,
+    y_test=y_test,
+    permutation_importance=True,  # set False to skip the fallback
+    permutation_repeats=5,  # shuffles per feature
+    permutation_max_samples=2000,  # rows used; larger splits are subsampled
+    permutation_max_features=100,  # skipped with a warning above this
     random_state=0,
 )
 ```
