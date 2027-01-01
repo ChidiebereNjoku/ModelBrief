@@ -321,6 +321,52 @@ class ModelBrief:
         except Exception as e:
             r.warnings.append(f"Visualisation skipped: {e}")
 
+    def data_drift(self, bins=10, plot=False):
+        """Standalone data drift check between the training split and the
+        validation/test split (train vs. test if both are given, otherwise
+        train vs. validation).
+
+        This is independent of analyse()/show()/html()/pdf(): it does not run
+        or require the main report, and its result is never included in that
+        report's sections or figures::
+
+            report = ModelBrief(model, X_train=X_train, X_test=X_test)
+            drift = report.data_drift()
+
+        Returns ``{"available": True, "features": [...],
+        "significant_shift_count": int}`` or
+        ``{"available": False, "reason": str}``. Image-like input also gets
+        ``"image_summary"`` and ``"note"`` keys (see modelbrief.metrics.drift).
+
+        If ``plot=True`` and drift is available, the result also includes a
+        ``"figure"`` key: a base64-encoded PNG of the per-feature drift chart.
+        """
+        result = self._compute_drift(self.context, bins=bins)
+
+        if plot and result.get("available") and result.get("features"):
+            from ..visualization.drift import plot_drift
+
+            fig = plot_drift(result["features"])
+            buf = io.BytesIO()
+            fig.savefig(buf, format="png", dpi=130, bbox_inches="tight")
+            result = {**result, "figure": base64.b64encode(buf.getvalue()).decode()}
+
+        return result
+
+    def _compute_drift(self, c, bins=10):
+        reference = c.train
+        comparison = c.test if c.test.X is not None else c.validation
+
+        if reference.X is None or comparison.X is None:
+            return {"available": False, "reason": "requires both training data and a validation or test split"}
+
+        try:
+            from ..metrics.drift import dataset_drift
+
+            return dataset_drift(reference.X, comparison.X, c.feature_names, bins=bins)
+        except Exception as e:
+            return {"available": False, "reason": f"{type(e).__name__}: {e}"}
+
     def show(self):
 
         from ..output.console import render_console
